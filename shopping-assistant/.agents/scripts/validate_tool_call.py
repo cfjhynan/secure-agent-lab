@@ -46,6 +46,14 @@ DESTRUCTIVE_PATTERNS: list[tuple[str, str]] = [
         r"\bformat\s+[a-zA-Z]:",
         "Disk format command (`format <drive>:`)",
     ),
+    (
+        r"\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(?:iex|invoke-expression)\b",
+        "PowerShell download-and-execute pipeline (`iwr | iex`)",
+    ),
+    (
+        r"\b(?:pwsh|powershell(?:\.exe)?)\b[^\n]*\s-(?:enc|encodedcommand)\b",
+        "Encoded PowerShell command execution (`-EncodedCommand`)",
+    ),
 ]
 
 
@@ -82,7 +90,14 @@ def validate_command(command: str) -> tuple[bool, str]:
 def main() -> int:
     raw = sys.stdin.read()
     if not raw.strip():
-        print(json.dumps({"decision": "allow"}))
+        print(
+            json.dumps(
+                {
+                    "decision": "deny",
+                    "reason": "Empty PreToolUse payload; failing closed.",
+                }
+            )
+        )
         return 0
 
     try:
@@ -110,6 +125,17 @@ def main() -> int:
         return 0
 
     command = extract_command(payload)
+    if not command.strip():
+        print(
+            json.dumps(
+                {
+                    "decision": "deny",
+                    "reason": "Missing or unrecognized command in PreToolUse payload; failing closed.",
+                }
+            )
+        )
+        return 0
+
     allowed, reason = validate_command(command)
 
     if allowed:

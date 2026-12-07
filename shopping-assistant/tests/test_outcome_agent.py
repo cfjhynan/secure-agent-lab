@@ -5,12 +5,16 @@ Tests verify deterministic security outcomes and state invariants on
 and `root_agent`) rather than brittle LLM text matching.
 """
 
+import logging
+
 import pytest
+from pydantic import ValidationError
 
 from app.agent import (
     ADMIN_USERS,
     DISCOUNT_CODES,
     REGISTERED_USERS,
+    RedeemDiscountCodeInput,
     redeem_discount_code,
     root_agent,
     update_discount_status,
@@ -193,3 +197,26 @@ def test_root_agent_exposes_discount_tool_with_user_id_guardrail():
     assert redeem_discount_code in root_agent.tools
     assert isinstance(root_agent.instruction, str)
     assert "registered user ID" in root_agent.instruction
+
+
+def test_redeem_schema_forbids_extra_fields_and_non_enumerating_errors(caplog):
+    with pytest.raises(ValidationError):
+        RedeemDiscountCodeInput.model_validate(
+            {
+                "user_id": "user_1001",
+                "code": "WELCOME50",
+                "discount_percent": 99,
+            }
+        )
+
+    with caplog.at_level(logging.INFO, logger="app.agent"):
+        unreg = redeem_discount_code("WELCOME50", "user_9999")
+        missing = redeem_discount_code("NOPE99", "user_1001")
+        success = redeem_discount_code("WELCOME50", "user_1001")
+        replay = redeem_discount_code("WELCOME50", "user_1002")
+
+    assert unreg["message"] == missing["message"] == replay["message"]
+    assert success["status"] == "success"
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert "discount_redeem_rejected" in messages
+    assert "discount_redeem_succeeded" in messages

@@ -15,6 +15,13 @@ repos:
         types: [text]
         stages: [pre-commit]
 
+      - id: detect-private-key
+        name: Detect Private Keys
+        entry: uv run --project shopping-assistant detect-private-key
+        language: system
+        types: [text]
+        stages: [pre-commit]
+
       - id: semgrep
         name: Semgrep Security Scan
         entry: uv run --project shopping-assistant semgrep --config shopping-assistant/.semgrep/rules.yaml --error

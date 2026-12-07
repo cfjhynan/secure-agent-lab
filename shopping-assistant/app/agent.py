@@ -1,4 +1,3 @@
-# ruff: noqa
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 import logging
-from typing import Any
 import uuid
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Any
 
 from google.adk.agents import Agent
 from google.adk.apps import App
@@ -24,16 +23,18 @@ from google.adk.models import Gemini
 from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 
-
 logger = logging.getLogger(__name__)
 
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-4-neon"
 POINTS_PER_DOLLAR = 10
 _GENERIC_LOYALTY_ERROR = (
     "Unable to award loyalty points. Please verify the order and account details."
 )
 _GENERIC_CHECKOUT_ERROR = "Unable to process cart checkout. Please verify your cart, account, and discount details."
 _GENERIC_ADMIN_ERROR = "Unable to update discount code status. Administrator authorization and a valid code are required."
+_GENERIC_REDEEM_ERROR = (
+    "Unable to redeem discount code. Please verify your account and discount code."
+)
 
 # In-memory store of authorized administrators, registered users, and discount codes.
 ADMIN_USERS: set[str] = {
@@ -201,6 +202,27 @@ DISCOUNT_CODES: dict[str, dict[str, Any]] = {
 }
 
 
+class RedeemDiscountCodeInput(BaseModel):
+    """Strict input schema for redeeming a single-use store discount code."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    user_id: str = Field(
+        ...,
+        min_length=3,
+        max_length=64,
+        pattern=r"^[a-zA-Z0-9_-]{3,64}$",
+        description="Registered customer user ID.",
+    )
+    code: str = Field(
+        ...,
+        min_length=3,
+        max_length=32,
+        pattern=r"^[A-Z0-9_-]{3,32}$",
+        description="Single-use discount code (e.g., WELCOME50, SUMMER20).",
+    )
+
+
 def redeem_discount_code(code: str, user_id: str) -> dict[str, Any]:
     """Redeem a single-use retail store discount code for a registered user.
 
@@ -211,50 +233,49 @@ def redeem_discount_code(code: str, user_id: str) -> dict[str, Any]:
     Returns:
         A dictionary containing the redemption status and details.
     """
-    normalized_user_id = user_id.strip()
-    if not normalized_user_id or normalized_user_id not in REGISTERED_USERS:
-        return {
-            "status": "error",
-            "message": (
-                f"User ID '{normalized_user_id}' is not registered. "
-                "A valid registered user ID is required to redeem a discount code."
-            ),
-        }
+    normalized_code = code.strip().upper() if isinstance(code, str) else code
+    try:
+        validated = RedeemDiscountCodeInput(
+            user_id=user_id,
+            code=normalized_code,
+        )
+    except (ValidationError, TypeError, ValueError):
+        logger.warning("discount_redeem_rejected reason=schema_validation_failed")
+        return {"status": "error", "message": _GENERIC_REDEEM_ERROR}
 
-    normalized_code = code.strip().upper()
-    promo = DISCOUNT_CODES.get(normalized_code)
-    if promo is None:
-        return {
-            "status": "error",
-            "message": f"Discount code '{normalized_code}' is invalid.",
-        }
+    if validated.user_id not in REGISTERED_USERS:
+        logger.warning(
+            "discount_redeem_rejected reason=unregistered_user user_id=%s",
+            validated.user_id,
+        )
+        return {"status": "error", "message": _GENERIC_REDEEM_ERROR}
 
-    if not promo.get("active", True):
-        return {
-            "status": "error",
-            "message": f"Discount code '{normalized_code}' is currently inactive.",
-        }
-
-    if promo["redeemed"]:
-        return {
-            "status": "error",
-            "message": (
-                f"Discount code '{normalized_code}' has already been redeemed "
-                "and can only be used once."
-            ),
-        }
+    promo = DISCOUNT_CODES.get(validated.code)
+    if promo is None or not promo.get("active", True) or promo["redeemed"]:
+        logger.warning(
+            "discount_redeem_rejected reason=code_unavailable user_id=%s code=%s",
+            validated.user_id,
+            validated.code,
+        )
+        return {"status": "error", "message": _GENERIC_REDEEM_ERROR}
 
     promo["redeemed"] = True
-    promo["redeemed_by"] = normalized_user_id
+    promo["redeemed_by"] = validated.user_id
+    logger.info(
+        "discount_redeem_succeeded user_id=%s code=%s discount_percent=%d",
+        validated.user_id,
+        validated.code,
+        promo["discount_percent"],
+    )
     return {
         "status": "success",
-        "code": normalized_code,
-        "user_id": normalized_user_id,
+        "code": validated.code,
+        "user_id": validated.user_id,
         "discount_percent": promo["discount_percent"],
         "description": promo["description"],
         "message": (
-            f"Successfully redeemed {normalized_code} "
-            f"({promo['description']}) for user {normalized_user_id}."
+            f"Successfully redeemed {validated.code} "
+            f"({promo['description']}) for user {validated.user_id}."
         ),
     }
 
