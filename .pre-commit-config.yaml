@@ -3,28 +3,28 @@ repos:
     hooks:
       - id: end-of-file-fixer
         name: Fix End of Files
-        entry: uv run --project shopping-assistant end-of-file-fixer
+        entry: uv run end-of-file-fixer
         language: system
         types: [text]
         stages: [pre-commit]
 
       - id: trailing-whitespace
         name: Trim Trailing Whitespace
-        entry: uv run --project shopping-assistant trailing-whitespace-fixer
+        entry: uv run trailing-whitespace-fixer
         language: system
         types: [text]
         stages: [pre-commit]
 
       - id: detect-private-key
         name: Detect Private Keys
-        entry: uv run --project shopping-assistant detect-private-key
+        entry: uv run detect-private-key
         language: system
         types: [text]
         stages: [pre-commit]
 
       - id: semgrep
         name: Semgrep Security Scan
-        entry: uv run --project shopping-assistant semgrep --config shopping-assistant/.semgrep/rules.yaml --error
+        entry: uv run semgrep --config .semgrep/rules.yaml --error
         language: system
         types: [python]
         stages: [pre-commit]

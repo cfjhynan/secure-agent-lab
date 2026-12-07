@@ -11,8 +11,8 @@
 ### Entry Points
 | Surface | Location | Protocol / Exposure | Authentication |
 |---|---|---|---|
-| ADK FastAPI & Web UI | `shopping-assistant/app/fast_api_app.py` (`web=True`, port 8000/8080) | HTTP/HTTPS + browser UI | None configured in app |
-| A2A JSON-RPC & Agent Card | `shopping-assistant/app/app_utils/a2a.py` (`/a2a/app`, `/.well-known/agent.json`) | JSON-RPC over HTTP | None configured in app |
+| ADK FastAPI & Web UI | `app/fast_api_app.py` (`web=True`, port 8000/8080) | HTTP/HTTPS + browser UI | None configured in app |
+| A2A JSON-RPC & Agent Card | `app/app_utils/a2a.py` (`/a2a/app`, `/.well-known/agent.json`) | JSON-RPC over HTTP | None configured in app |
 | LLM Prompt Input | `root_agent` (`shopping_assistant`, `gemini-3.8-flash`) | Natural language → tool call | Unverified caller text |
 
 ### Trust Boundaries & Data Flow

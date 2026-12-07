@@ -24,7 +24,7 @@ This project demonstrates how to design, build, test, and gate a tool-using LLM 
 ## Project Structure
 
 ```text
-shopping-assistant/
+secure-agent-lab/
 ├── .agents/
 │   ├── scripts/validate_tool_call.py      # Hook validation script
 │   ├── skills/stride-threat-model/        # Local STRIDE threat modeling skill
@@ -60,10 +60,9 @@ shopping-assistant/
 
 1. **Install dependencies:**
    ```bash
-   cd shopping-assistant
    uv sync
    ```
-2. **Configure credentials:** Create `shopping-assistant/.env` with either `GEMINI_API_KEY=<your-key>` (AI Studio) or `GOOGLE_CLOUD_PROJECT` / `GOOGLE_CLOUD_LOCATION` (Vertex AI). Never commit `.env` or hardcode API keys in source files.
+2. **Configure credentials:** Create `.env` with either `GEMINI_API_KEY=<your-key>` (AI Studio) or `GOOGLE_CLOUD_PROJECT` / `GOOGLE_CLOUD_LOCATION` (Vertex AI). Never commit `.env` or hardcode API keys in source files.
 3. **Run the security & unit test suites:**
    ```bash
    uv run pytest tests/unit/ tests/test_outcome_agent.py -v
