@@ -1,0 +1,102 @@
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*-key.json
+credentials*.json
+
+# Python virtual environments
+.venv
+.venv*
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Python bytecode, caches & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ty/
+.pyre/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+nosetests.xml
+*.cover
+*.py,cover
+.cache
+
+# Distribution / packaging
+build/
+dist/
+**/dist
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+__pypackages__/
+
+# ADK & agents-cli
+.adk/
+.google-agents-cli/
+.agents-cli-scripts/
+.agents-cli-original/
+.persist_vector_store
+.saved_chats
+.locust_env
+my_env.tfvars
+deployment_metadata.json.lock
+artifacts/
+tests/load_test/.results/*.html
+tests/load_test/.results/*.csv
+tools/a2a-inspector/
+
+# Terraform
+.terraform*
+.Terraform*
+*.tfstate
+*.tfstate.*
+
+# Node / frontend
+**/node_modules
+npm-debug.log
+yarn-error.log
+
+# Logs & temporary files
+*.log
+tmp*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.sublime-workspace
+.history/*
