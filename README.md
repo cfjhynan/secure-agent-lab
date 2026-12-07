@@ -1,4 +1,4 @@
-# Shopping Assistant (Secure Agent Lab)
+# Secure Agent Lab (Shopping Assistant)
 
 An AI retail shopping assistant built with **Google ADK 2.0** (`google-adk`) and `agents-cli` (`v1.17.0`), designed as a hands-on reference for **shift-left security engineering in AI agent development**.
 
